@@ -63,6 +63,7 @@ def parse_args():
 
 
 def load_job_script(job_kind):
+    # Wczytujemy treść skryptu, który zostanie wysłany jako inline import.
     variant = JOB_VARIANTS[job_kind]
     script_path = Path(__file__).resolve().with_name(variant["script_file"])
     return script_path.read_text()
@@ -71,6 +72,7 @@ def load_job_script(job_kind):
 def build_job_description(script_text, size, seed, job_kind):
     variant = JOB_VARIANTS[job_kind]
 
+    # UNICORE uruchamia Pythona z podanymi argumentami
     return {
         "Executable": "python3",
         "Arguments": [
@@ -96,6 +98,7 @@ def build_job_description(script_text, size, seed, job_kind):
 def parse_job_stdout(stdout):
     data = {}
 
+    # Wyciąganie odpowiednich metryk
     patterns = {
         "cpu_time": r"JOB_TIME\s*=\s*([0-9]+\.?[0-9]*)",
         "result": r"RESULT\s*=\s*([0-9]+\.?[0-9]*)",
@@ -114,6 +117,7 @@ def parse_job_stdout(stdout):
 # =========================
 
 def fetch_stdout(storage_url):
+    # Zabezpieczenie na to, że UNICORE może mieć różne struktury katalogów
     candidates = [
         f"{storage_url}/files/stdout",
         f"{storage_url}/stdout",
@@ -142,6 +146,7 @@ def fetch_stdout(storage_url):
 # =========================
 
 def submit_pyunicore_job(client, size, seed, script_text, job_kind):
+    # Mierzymy sam czas wysłania joba do klienta UNICORE.
     t0 = time.perf_counter()
     job = client.new_job(build_job_description(script_text, size, seed, job_kind))
     t1 = time.perf_counter()
@@ -158,6 +163,7 @@ def finish_pyunicore_job(job_info):
     job = job_info["job"]
     size = job_info["size"]
 
+    # Czekamy na zakończenie i dopiero potem pobieramy stdout/stderr.
     while True:
         job.poll()
         status = job.properties.get("status")
@@ -169,6 +175,7 @@ def finish_pyunicore_job(job_info):
 
     stdout, stderr = "", ""
 
+    # Pobieramy stdout i stderr z katalogu roboczego joba
     try:
         stdout = job.working_dir.stat("/stdout").raw().read().decode()
     except Exception:
@@ -196,6 +203,7 @@ def finish_pyunicore_job(job_info):
 def submit_curl_job(size, seed, script_text, job_kind):
     payload = json.dumps(build_job_description(script_text, size, seed, job_kind))
 
+    # Wersja bez biblioteki pyunicore: wysyłamy JSON przez curl.
     t0 = time.perf_counter()
 
     res = subprocess.run(
@@ -232,6 +240,7 @@ def finish_curl_job(job_info):
     job_url = job_info["job_url"]
     size = job_info["size"]
 
+    # Polling aż job się skończy
     while True:
         res = subprocess.run(
             ["curl", "-sS", "-k", "-u", AUTH, "-H", "Accept: application/json", job_url],
@@ -269,6 +278,7 @@ def finish_curl_job(job_info):
 def build_grid_result(runs, batch_time, n_jobs):
     lags = [r.get("framework_lag", 0.0) for r in runs]
 
+    # Metryki do
     return {
         "jobs": n_jobs,
         "batch_time": batch_time,
@@ -292,6 +302,7 @@ def run_experiments(job_kind):
 
     results = {"pyunicore": [], "curl": []}
 
+    # Klient testowy do pyunicore: demouser
     client = uc.Client(
         uc.Transport(creds.UsernamePassword("demouser", "test123"), verify=False),
         BASE_URL,
@@ -300,6 +311,7 @@ def run_experiments(job_kind):
     for n_jobs in EXPERIMENT_JOBS:
         print(f"\n>>> JOBS = {n_jobs} <<<", flush=True)
 
+        # Uruchamianie jobów przez unicore
         py_start = time.perf_counter()
 
         py_infos = [
@@ -314,6 +326,7 @@ def run_experiments(job_kind):
 
         results["pyunicore"].append(build_grid_result(py_runs, py_total, n_jobs))
 
+        # Powtórzenie tego samego dla CURL
         curl_start = time.perf_counter()
 
         curl_infos = [

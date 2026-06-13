@@ -9,10 +9,12 @@ def monte_carlo_2d(samples, seed):
     total = 0.0
 
     for _ in range(samples):
+        # Losujemy punkty z jednostkowego kwadratu i sumujemy wartość funkcji.
         x = rng.random()
         y = rng.random()
         total += math.exp(-(x*x + y*y))
 
+    # Średnia z próbek daje przybliżenie całki po obszarze.
     return total / samples
 
 
@@ -25,6 +27,7 @@ def main():
 
     start = time.perf_counter()
 
+    # Jeden przebieg Monte Carlo dla zadanej liczby próbek.
     result = monte_carlo_2d(args.size, args.seed)
 
     elapsed = time.perf_counter() - start

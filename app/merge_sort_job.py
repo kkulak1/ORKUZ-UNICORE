@@ -7,10 +7,12 @@ def merge_sort(values):
     if len(values) <= 1:
         return values
 
+    # Dzielimy tablicę rekurencyjnie aż do jednoelementowych fragmentów.
     middle = len(values) // 2
     left = merge_sort(values[:middle])
     right = merge_sort(values[middle:])
 
+    # Scalanie dwóch już posortowanych połówek.
     merged = []
     left_index = 0
     right_index = 0
@@ -46,10 +48,12 @@ def main():
         sorted_values = []
         is_sorted = True
     elif args.mode == "sleep":
+        # Tryb pomocniczy do testowania narzutu frameworka bez pracy CPU.
         time.sleep(args.sleep)
         sorted_values = []
         is_sorted = True
     else:
+        # Główna ścieżka benchmarku: generujemy dane i sortujemy je lokalnie.
         values = build_input(args.size, args.seed)
         sorted_values = merge_sort(values)
         is_sorted = sorted_values == sorted(values)

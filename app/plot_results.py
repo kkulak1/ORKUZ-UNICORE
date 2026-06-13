@@ -7,16 +7,12 @@ def generate_plots(results, job_kind):
     output_dir = Path(__file__).resolve().parent / "plots" / job_kind
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # ====================================================
-    # WSPÓLNA OS: liczba jobów
-    # ====================================================
+    # Oś X jest wspólna dla wszystkich wykresów: liczba jobów w batchu.
     jobs = [str(entry["jobs"]) for entry in results["pyunicore"]]
     x = np.arange(len(jobs))
     width = 0.35
 
-    # ====================================================
-    # WYKRES 1: Batch time vs liczba jobów
-    # ====================================================
+    # Wykres 1: całkowity czas batcha dla obu metod.
     plt.figure(figsize=(9, 5))
 
     py_batch = [e["batch_time"] for e in results["pyunicore"]]
@@ -35,9 +31,7 @@ def generate_plots(results, job_kind):
     plt.savefig(output_dir / "01_batch_time.png", dpi=300)
     plt.close()
 
-    # ====================================================
-    # WYKRES 2: Throughput scaling
-    # ====================================================
+    # Wykres 2: przepustowość w funkcji liczby jobów.
     plt.figure(figsize=(9, 5))
 
     py_throughput = [e["throughput"] for e in results["pyunicore"]]
@@ -56,9 +50,7 @@ def generate_plots(results, job_kind):
     plt.savefig(output_dir / "02_throughput.png", dpi=300)
     plt.close()
 
-    # ====================================================
-    # WYKRES 3: Scaling efficiency (speedup)
-    # ====================================================
+    # Wykres 3: speedup względem pierwszego punktu pomiarowego.
     plt.figure(figsize=(9, 5))
 
     def compute_speedup(series):
@@ -67,7 +59,7 @@ def generate_plots(results, job_kind):
             series[0]["batch_time"] / e["batch_time"] for e in series
         ]
 
-    # lepsza wersja stabilna:
+    # Speedup względem bazowego batcha dla każdej metody.
     py_base = results["pyunicore"][0]["batch_time"]
     curl_base = results["curl"][0]["batch_time"]
 
@@ -89,9 +81,7 @@ def generate_plots(results, job_kind):
     plt.savefig(output_dir / "03_speedup.png", dpi=300)
     plt.close()
 
-    # ====================================================
-    # WYKRES 4: Overhead breakdown (kluczowy wykres)
-    # ====================================================
+    # Wykres 4: rozbicie czasu na submit / cpu / lag.
     plt.figure(figsize=(9, 5))
 
     py_submit = [e["submission_time"] for e in results["pyunicore"]]
